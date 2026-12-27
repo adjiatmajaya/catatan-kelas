@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catatan Kelas — Muhamad Adji Atmajaya</title>
+
+  <!-- Favicon menggunakan logo monogram CDN portofolio -->
+  <link rel="icon" type="image/png" href="https://adjiatmajaya.github.io/assets/logo-jaya-icon.png" />
+
+  <!-- Font CDN: Plus Jakarta Sans (teks utama) & IBM Plex Mono (kode/label kecil) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- CSS utama -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== NAVBAR 3 BAGIAN (KONSISTEN PORTOFOLIO) ===== -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <!-- Kiri: Nama brand -->
+      <a href="https://adjiatmajaya.github.io" class="nav-brand">Muhamad Adji Atmajaya</a>
+
+      <!-- Tengah: Logo monogram CDN -->
+      <a href="https://adjiatmajaya.github.io" class="nav-logo" aria-label="Beranda Portofolio">
+        <img src="https://adjiatmajaya.github.io/assets/logo-jaya-icon.png" alt="Logo Jaya" />
+      </a>
+
+      <!-- Kanan: 2 menu khusus tools -->
+      <nav class="nav-menu">
+       <button type="button" id="btnPanduan" class="nav-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          <span>Panduan</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== KONTEN UTAMA ===== -->
+  <main class="container">
+    <!-- Hero / Header Tools (Rata Tengah) -->
+    <section class="hero">
+      <span class="badge">100% Client-Side • Siap Kirim WA</span>
+      <h1 class="hero-title">Catatan Kelas</h1>
+      <p class="hero-subtitle">
+        Rangkum materi pelajaran dan pengumuman jamkos dalam hitungan detik, siap salin ke grup WhatsApp.
+      </p>
+    </section>
+
+<!-- ===== WORKSPACE 2 KOLOM (INPUT KIRI | PREVIEW WA KANAN) ===== -->
+    <section id="workspace" class="workspace">
+
+      <!-- Tab Mode: Pelajaran Normal vs Jamkos -->
+      <div class="mode-tabs" role="tablist" aria-label="Pilih mode catatan">
+        <button type="button" class="tab-btn active" data-mode="normal" role="tab" aria-selected="true">
+          Pelajaran Normal
+        </button>
+        <button type="button" class="tab-btn" data-mode="jamkos" role="tab" aria-selected="false">
+          Jamkos
+        </button>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- === KOLOM KIRI: FORM INPUT === -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Input Catatan</h2>
+              <p class="card-desc">Isi singkat saja, format WhatsApp otomatis rapi di sebelah kanan.</p>
+            </div>
+            <!-- Tombol sinkronisasi ulang data guru & mapel dari Cloudflare Worker -->
+            <button type="button" id="btnRefreshData" class="btn-mini" title="Perbarui daftar guru & mapel dari Spreadsheet">
+              Perbarui Data
+            </button>
+          </div>
+
+          <form id="noteForm" autocomplete="off">
+            <!-- Baris Tanggal & Semester -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inputTanggal">Tanggal</label>
+                <input type="date" id="inputTanggal" />
+              </div>
+              <div class="form-group">
+                <label for="inputSemester">Semester</label>
+                <input type="text" id="inputSemester" placeholder="Contoh: Ganjil / 1" />
+              </div>
+            </div>
+
+           <!-- Custom Combobox: Mata Pelajaran (bisa pilih atau ketik manual) -->
+            <div class="form-group combobox">
+              <label for="inputMapel">Mata Pelajaran</label>
+              <input type="text" id="inputMapel" placeholder="Pilih atau ketik nama mapel..." autocomplete="off" />
+              <ul id="listMapel" class="combo-list hidden"></ul>
+            </div>
+
+            <!-- Custom Combobox: Nama Guru (bisa pilih atau ketik manual) -->
+            <div class="form-group combobox">
+              <label for="inputGuru">Nama Guru</label>
+              <input type="text" id="inputGuru" placeholder="Pilih atau ketik nama guru..." autocomplete="off" />
+              <ul id="listGuru" class="combo-list hidden"></ul>
+            </div>
+
+            <!-- FIELD KHUSUS MODE: PELAJARAN NORMAL -->
+            <div id="normalFields">
+              <div class="form-group">
+                <label for="inputCatatan">Catatan Kecil <span class="opt">(1 poin per baris)</span></label>
+                <textarea id="inputCatatan" rows="2" placeholder="Contoh: Catat bagian rumus di papan tulis"></textarea>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="checkFoto" />
+                  <span>Ada lampiran foto papan tulis / catatan (dikirim menyusul di WA)</span>
+                </label>
+              </div>
+
+              <div class="form-group">
+                <label for="inputMateri">Materi yang Dibahas <span class="opt">(1 poin per baris)</span></label>
+                <textarea id="inputMateri" rows="2" placeholder="Contoh: Laju Reaksi (Hal. 45 - 50)"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="inputTugas">Ada Tugas? <span class="opt">(kosongkan jika tidak ada)</span></label>
+                <textarea id="inputTugas" rows="2" placeholder="Contoh: Kerjakan latihan soal hal. 52 no 1-5"></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="inputDeadline">Deadline Tugas <span class="opt">(opsional)</span></label>
+                  <input type="date" id="inputDeadline" />
+                </div>
+                <div class="form-group">
+                  <label for="inputDeadlineNote">Catatan Kesepakatan <span class="opt">(opsional)</span></label>
+                  <input type="text" id="inputDeadlineNote" placeholder="Contoh: Kumpul di meja guru" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputPembahasan">Pembahasan di Kelas <span class="opt">(1 poin per baris)</span></label>
+                <textarea id="inputPembahasan" rows="3" placeholder="Jelaskan singkat namun detail yang dibahas di kelas tadi..."></textarea>
+              </div>
+            </div>
+
+            <!-- FIELD KHUSUS MODE: JAMKOS (disembunyikan saat mode normal) -->
+            <div id="jamkosFields" class="hidden">
+              <div class="form-group">
+                <label for="inputAlasan">Alasan Guru Tidak Masuk</label>
+                <input type="text" id="inputAlasan" placeholder="Contoh: Rapat dinas / Izin sakit" />
+              </div>
+              <div class="form-group">
+                <label for="inputTugasTitipan">Tugas Titipan <span class="opt">(opsional)</span></label>
+                <textarea id="inputTugasTitipan" rows="2" placeholder="Kosongkan jika tidak ada tugas titipan"></textarea>
+              </div>
+            </div>
+
+            <!-- Tombol aksi form -->
+            <div class="form-actions">
+              <button type="button" id="btnSimpanDraft" class="btn-primary">Simpan ke Riwayat</button>
+              <button type="button" id="btnReset" class="btn-secondary">Reset Form</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- === KOLOM KANAN: PREVIEW FORMAT WHATSAPP === -->
+        <div class="card preview-card">
+          <div class="card-head">
+            <div>
+              <h2>Preview WhatsApp</h2>
+              <p class="card-desc">Otomatis ter-update saat kamu mengetik.</p>
+            </div>
+          </div>
+
+          <pre id="waPreview" class="wa-preview">Isi form di sebelah kiri untuk melihat hasil format WhatsApp...</pre>
+
+          <div class="form-actions">
+            <button type="button" id="btnCopy" class="btn-primary">Salin Format WA</button>
+            <button type="button" id="btnSendWa" class="btn-secondary">Kirim ke WhatsApp</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+    <!-- ===== PANEL RIWAYAT CATATAN (LOCALSTORAGE) ===== -->
+    <section class="card history-section">
+      <div class="card-head">
+        <div>
+          <h2>Riwayat Catatan</h2>
+          <p class="card-desc">Data disimpan lokal di browser ini (tanpa server).</p>
+        </div>
+        <button type="button" id="btnHapusSemua" class="btn-danger-outline">Hapus Semua</button>
+      </div>
+
+      <!-- Filter cepat untuk membedakan catatan Normal & Jamkos -->
+      <div class="history-filters" aria-label="Filter riwayat">
+        <button type="button" class="filter-btn active" data-filter="semua">Semua</button>
+        <button type="button" class="filter-btn" data-filter="normal">Normal</button>
+        <button type="button" class="filter-btn" data-filter="jamkos">Jamkos</button>
+      </div>
+
+      <!-- Wadah daftar riwayat (diisi otomatis lewat JavaScript) -->
+      <div id="historyList" class="history-list">
+        <p class="empty-state">Belum ada catatan tersimpan.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FOOTER KONSISTEN PORTOFOLIO ===== -->
+  <footer class="footer">
+    <p>© 2026 Muhamad Adji Atmajaya | Graphic Design &amp; Tech Enthusiast</p>
+  </footer>
+
+  <!-- Tombol Back to Top mengambang -->
+  <button type="button" id="btnTop" class="btn-top" aria-label="Kembali ke atas" title="Kembali ke atas">↑</button>
+
+  <!-- Container notifikasi toast halus (pengganti alert) -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- JavaScript utama -->
+   <!-- ===== MODAL PANDUAN CARA PAKAI ===== -->
+  <div id="modalPanduan" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modalTitle">Panduan Catatan Kelas</h2>
+        <button type="button" id="btnTutupModal" class="btn-close" aria-label="Tutup panduan">×</button>
+      </div>
+
+      <ol class="guide-list">
+        <li>Pilih mode <strong>Pelajaran Normal</strong> atau <strong>Jamkos</strong> di bagian atas.</li>
+        <li>Pilih <strong>Mata Pelajaran</strong> &amp; <strong>Nama Guru</strong> dari daftar (atau ketik manual jika tidak ada).</li>
+        <li>Tulis poin penting <strong>satu baris per poin</strong> agar otomatis diberi nomor rapi.</li>
+        <li>Biarkan kolom <strong>Ada Tugas?</strong> kosong jika tidak ada tugas (bagian deadline otomatis disembunyikan).</li>
+        <li>Centang opsi foto jika ada foto papan tulis/buku — fotonya dikirim manual menyusul setelah teks WA.</li>
+        <li>Klik <strong>Salin Format WA</strong> atau <strong>Kirim ke WhatsApp</strong>, lalu simpan ke riwayat agar mudah dicek ulang.</li>
+      </ol>
+
+      <div class="modal-foot">
+        <button type="button" id="btnOkeModal" class="btn-primary">Mengerti</button>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
