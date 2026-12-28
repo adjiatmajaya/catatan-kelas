@@ -25,7 +25,8 @@
 }
 
 html {
-  scroll-behavior: smooth; /* Scroll halus saat klik tombol Back to Top */
+  scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
@@ -36,6 +37,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
 }
 
 /* Class bantu untuk menyembunyikan elemen (misal form jamkos / modal) */
@@ -521,7 +523,7 @@ textarea {
   padding: 18px 0;
 }
 
-/* ===== 12. MODAL PANDUAN ===== */
+/* ===== 12. MODAL PANDUAN (GAYA GROUP CREATOR) ===== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -530,7 +532,7 @@ textarea {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 20px;
+  padding: 16px;
   z-index: 90;
 }
 
@@ -538,42 +540,89 @@ textarea {
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 24px;
-  max-width: 500px;
+  max-width: 640px;
   width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
 }
 
 .modal-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
 }
 
 .modal-head h2 {
-  font-size: 1.15rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .btn-close {
-  background: none;
-  border: none;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
   color: var(--text-muted);
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   cursor: pointer;
   line-height: 1;
+  transition: border-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-close:hover {
+  border-color: var(--accent);
   color: var(--text);
+}
+
+.modal-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.guide-card {
+  background-color: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.guide-card h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
 }
 
 .guide-list {
   padding-left: 20px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .guide-list strong {
@@ -581,8 +630,16 @@ textarea {
 }
 
 .modal-foot {
-  margin-top: 20px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
   display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.modal-foot .btn-primary {
+  flex: none;
+  padding: 9px 20px;
 }
 
 /* ===== 13. RESPONSIF HP & TABLET ===== */
@@ -710,16 +767,51 @@ input[type="number"]:focus {
   border-color: var(--accent);
 }
 
-/* ===== 17. RESPONSIF SWITCH DI LAYAR HP ===== */
+/* ===== 17. RESPONSIF SWITCH & NAVBAR DI LAYAR HP ===== */
+.card,
+.workspace-grid > * {
+  min-width: 0; /* Cegah isi grid memaksa lebar kartu keluar layar HP */
+}
+
 @media (max-width: 600px) {
+  .container {
+    padding: 24px 14px 56px;
+  }
+
+  .nav-inner {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .nav-brand {
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+
+  .nav-btn {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+
   .pill-switch {
     max-width: 100%;
-    overflow-x: auto;
+    flex-wrap: nowrap;
   }
 
   .pill-btn,
   .pill-switch .tab-btn {
-    padding: 7px 14px;
-    font-size: 0.82rem;
+    padding: 7px 12px;
+    font-size: 0.78rem;
+  }
+
+  .modal-box {
+    max-height: 88vh;
+  }
+
+  .modal-head,
+  .modal-body,
+  .modal-foot {
+    padding-left: 14px;
+    padding-right: 14px;
   }
 }

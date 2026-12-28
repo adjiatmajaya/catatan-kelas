@@ -324,25 +324,61 @@
 
   <!-- JavaScript utama -->
    <!-- ===== MODAL PANDUAN CARA PAKAI ===== -->
+  <!-- ===== MODAL PANDUAN CARA PAKAI ===== -->
   <div id="modalPanduan" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box">
       <div class="modal-head">
-        <h2 id="modalTitle">Panduan Catatan Kelas</h2>
+        <div class="modal-title-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          <h2 id="modalTitle">Buku Panduan Penggunaan</h2>
+        </div>
         <button type="button" id="btnTutupModal" class="btn-close" aria-label="Tutup panduan">×</button>
       </div>
 
-      <ol class="guide-list">
-        <li>Pilih jenjang <strong>SD SMP SMA</strong> atau <strong>Kuliah</strong> di bagian paling atas.</li>
-        <li>Pilih sub-mode: <strong>Pelajaran Normal / Jamkos</strong> (sekolah) atau <strong>Perkuliahan Normal / Kelas Ditiadakan</strong> (kuliah).</li>
-        <li>Di mode <strong>SD SMP SMA</strong>, pilih <strong>Mata Pelajaran</strong> &amp; <strong>Nama Guru</strong> dari dropdown (otomatis berpasangan) atau ketik manual. Klik <strong>Perbarui Data</strong> untuk memuat ulang daftar dari Spreadsheet.</li>
-        <li>Di mode <strong>Kuliah</strong>, isi <strong>Semester</strong>, <strong>Pertemuan Ke-</strong>, <strong>Ruang / Link Kelas</strong>, <strong>Mata Kuliah</strong>, dan <strong>Nama Dosen</strong>. Jika kelas ditiadakan, kosongkan kolom <strong>Reschedule</strong> bila tidak ada kelas pengganti.</li>
-        <li>Tulis poin <strong>satu baris per poin</strong> agar otomatis diberi nomor/tanda rapi dan huruf awal kapital di preview. Biarkan kolom tugas, deadline, atau link penting kosong jika tidak ada agar otomatis disembunyikan.</li>
-        <li>Centang opsi lampiran foto jika ada foto papan tulis/catatan/kodingan — fotonya dikirim manual menyusul setelah teks WA.</li>
-        <li>Klik <strong>Salin Format WA</strong> atau <strong>Kirim ke WhatsApp</strong>, lalu klik <strong>Simpan ke Riwayat</strong> agar tersimpan lokal di browser (dapat difilter per jenjang).</li>
-      </ol>
+      <div class="modal-body">
+        <div class="guide-card">
+          <h3>1. Langkah Cepat</h3>
+          <ol class="guide-list">
+            <li>Pilih jenjang <strong>SD SMP SMA</strong> atau <strong>Kuliah</strong> di bagian paling atas.</li>
+            <li>Pilih sub-mode: <strong>Pelajaran Normal / Jamkos</strong> (sekolah) atau <strong>Perkuliahan Normal / Kelas Ditiadakan</strong> (kuliah).</li>
+            <li>Isi form sesuai kebutuhan — hasil <strong>Preview WhatsApp</strong> di kanan/bawah otomatis ter-update saat mengetik.</li>
+            <li>Klik <strong>Salin Format WA</strong> atau <strong>Kirim ke WhatsApp</strong>, lalu tekan <strong>Simpan ke Riwayat</strong> bila perlu disimpan lokal.</li>
+          </ol>
+        </div>
+
+        <div class="guide-card">
+          <h3>2. Mode SD SMP SMA</h3>
+          <ul class="guide-list">
+            <li><strong>Custom Combobox:</strong> pilih <strong>Mata Pelajaran</strong> &amp; <strong>Nama Guru</strong> dari dropdown (otomatis berpasangan) atau ketik manual.</li>
+            <li><strong>Perbarui Data:</strong> tekan tombol ini untuk memuat ulang daftar guru &amp; mapel terbaru dari Spreadsheet.</li>
+            <li><strong>Jamkos:</strong> isi alasan guru tidak masuk dan tugas titipan (opsional).</li>
+          </ul>
+        </div>
+
+        <div class="guide-card">
+          <h3>3. Mode Kuliah</h3>
+          <ul class="guide-list">
+            <li><strong>Data Kelas:</strong> isi <strong>Semester</strong>, <strong>Pertemuan Ke-</strong>, <strong>Ruang / Link Kelas</strong>, <strong>Mata Kuliah</strong>, dan <strong>Nama Dosen</strong>.</li>
+            <li><strong>Perkuliahan Normal:</strong> mendukung <strong>Deadline Tanggal &amp; Jam</strong>, <strong>Media / Format Pengumpulan</strong>, dan <strong>Link Penting</strong> (1 link per baris).</li>
+            <li><strong>Kelas Ditiadakan:</strong> kosongkan kolom <strong>Reschedule</strong> jika tidak ada kelas pengganti (otomatis tertulis <em>"Tidak ada kelas pengganti / Dianggap masuk"</em>).</li>
+          </ul>
+        </div>
+
+        <div class="guide-card">
+          <h3>4. Tips Merapikan Format WA</h3>
+          <ul class="guide-list">
+            <li>Tulis poin <strong>satu baris per poin</strong> agar otomatis diberi nomor/bullet rapi dan huruf awal kapital di preview.</li>
+            <li>Biarkan kolom tugas, deadline, atau link penting kosong jika tidak ada — bagian tersebut otomatis disembunyikan dari pesan.</li>
+            <li>Centang opsi lampiran foto bila ada foto papan tulis/catatan/kodingan (fotonya dikirim manual menyusul di WA).</li>
+          </ul>
+        </div>
+      </div>
 
       <div class="modal-foot">
-        <button type="button" id="btnOkeModal" class="btn-primary">Mengerti</button>
+        <button type="button" id="btnOkeModal" class="btn-primary">Mengerti, Tutup</button>
       </div>
     </div>
   </div>
