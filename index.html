@@ -56,14 +56,16 @@
 <!-- ===== WORKSPACE 2 KOLOM (INPUT KIRI | PREVIEW WA KANAN) ===== -->
     <section id="workspace" class="workspace">
 
-      <!-- Tab Mode: Pelajaran Normal vs Jamkos -->
-      <div class="mode-tabs" role="tablist" aria-label="Pilih mode catatan">
-        <button type="button" class="tab-btn active" data-mode="normal" role="tab" aria-selected="true">
-          Pelajaran Normal
-        </button>
-        <button type="button" class="tab-btn" data-mode="jamkos" role="tab" aria-selected="false">
-          Jamkos
-        </button>
+      <!-- Baris 1: Switch Jenjang (SD SMP SMA vs Kuliah) -->
+      <div class="pill-switch" role="tablist" aria-label="Pilih jenjang">
+        <button type="button" class="pill-btn active" data-jenjang="SD SMP SMA" aria-selected="true">SD SMP SMA</button>
+        <button type="button" class="pill-btn" data-jenjang="kuliah" aria-selected="false">Kuliah</button>
+      </div>
+
+      <!-- Baris 2: Sub-Mode (Normal vs Kosong/Ditiadakan) -->
+      <div class="pill-switch sub-switch" role="tablist" aria-label="Pilih jenis catatan">
+        <button type="button" class="tab-btn active" data-mode="normal" aria-selected="true">Pelajaran Normal</button>
+        <button type="button" class="tab-btn" data-mode="jamkos" aria-selected="false">Jamkos</button>
       </div>
 
       <div class="workspace-grid">
@@ -157,6 +159,107 @@
               </div>
             </div>
 
+              <!-- ===== FIELD KHUSUS MODE KULIAH ===== -->
+            <div id="kuliahFields" class="hidden">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="inputTanggalKuliah">Tanggal</label>
+                  <input type="date" id="inputTanggalKuliah" />
+                </div>
+                <div class="form-group">
+                  <label for="inputSemesterKuliah">Semester</label>
+                  <input type="text" id="inputSemesterKuliah" placeholder="Contoh: 3" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="inputPertemuan">Pertemuan Ke-</label>
+                  <input type="number" id="inputPertemuan" min="1" max="32" placeholder="Contoh: 5" />
+                </div>
+                <div class="form-group">
+                  <label for="inputRuang">Ruang / Link Kelas <span class="opt">(opsional)</span></label>
+                  <input type="text" id="inputRuang" placeholder="Contoh: Lab 2 / Zoom" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="inputMatkul">Mata Kuliah</label>
+                <input type="text" id="inputMatkul" placeholder="Contoh: Pemrograman Web Dasar" />
+              </div>
+
+              <div class="form-group">
+                <label for="inputDosen">Nama Dosen</label>
+                <input type="text" id="inputDosen" placeholder="Contoh: Bpk. Budi Santoso, M.Kom." />
+              </div>
+
+              <!-- Sub-mode: Perkuliahan Normal -->
+              <div id="kuliahNormalFields">
+                <div class="form-group">
+                  <label for="inputCatatanKuliah">Catatan Penting <span class="opt">(1 poin per baris)</span></label>
+                  <textarea id="inputCatatanKuliah" placeholder="Contoh: Wajib bawa laptop yang sudah terinstal VS Code"></textarea>
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="checkFotoKuliah" />
+                    <span>Ada lampiran foto papan tulis / kodingan (dikirim menyusul di WA)</span>
+                  </label>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputMateriKuliah">Materi yang Dibahas <span class="opt">(1 poin per baris)</span></label>
+                  <textarea id="inputMateriKuliah" placeholder="Contoh: Struktur dasar HTML5 dan Semantic Tag"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputTugasKuliah">Tugas <span class="opt">(kosongkan jika tidak ada)</span></label>
+                  <textarea id="inputTugasKuliah" placeholder="Contoh: Membuat landing page portofolio sederhana"></textarea>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="inputDeadlineKuliah">Deadline Tanggal <span class="opt">(opsional)</span></label>
+                    <input type="date" id="inputDeadlineKuliah" />
+                  </div>
+                  <div class="form-group">
+                    <label for="inputJamDeadline">Jam Deadline <span class="opt">(opsional)</span></label>
+                    <input type="text" id="inputJamDeadline" placeholder="Contoh: 23.59 WITA" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputPengumpulan">Media / Format Pengumpulan <span class="opt">(opsional)</span></label>
+                  <input type="text" id="inputPengumpulan" placeholder="Contoh: GDrive kelas (Format: NIM_Nama.zip)" />
+                </div>
+
+                <div class="form-group">
+                  <label for="inputLinkPenting">Link Penting <span class="opt">(1 link per baris, opsional)</span></label>
+                  <textarea id="inputLinkPenting" placeholder="Contoh:&#10;Materi PPT: https://...&#10;Presensi: https://..."></textarea>
+                </div>
+              </div>
+
+              <!-- Sub-mode: Kelas Ditiadakan & Reschedule -->
+              <div id="kuliahKosongFields" class="hidden">
+                <div class="form-group">
+                  <label for="inputKetKosong">Keterangan / Alasan</label>
+                  <textarea id="inputKetKosong" placeholder="Contoh: Dosen berhalangan hadir karena seminar di luar kota"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputReschedule">Jadwal Pengganti (Reschedule) <span class="opt">(kosongkan jika tidak ada)</span></label>
+                  <input type="text" id="inputReschedule" placeholder="Contoh: Kamis, 31 Des 2026 | 13.00 WITA (Via Zoom)" />
+                </div>
+
+                <div class="form-group">
+                  <label for="inputTugasPengganti">Tugas Pengganti <span class="opt">(opsional)</span></label>
+                  <textarea id="inputTugasPengganti" placeholder="Contoh: Merangkum bab 4 modul PDF, kumpul di LMS"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputLinkModul">Link Modul <span class="opt">(opsional)</span></label>
+                  <input type="text" id="inputLinkModul" placeholder="Contoh: https://drive.google.com/..." />
+                </div>
+              </div>
+            </div>
+
             <!-- Tombol aksi form -->
             <div class="form-actions">
               <button type="button" id="btnSimpanDraft" class="btn-primary">Simpan ke Riwayat</button>
@@ -195,11 +298,11 @@
       </div>
 
       <!-- Filter cepat untuk membedakan catatan Normal & Jamkos -->
-      <div class="history-filters" aria-label="Filter riwayat">
-        <button type="button" class="filter-btn active" data-filter="semua">Semua</button>
-        <button type="button" class="filter-btn" data-filter="normal">Normal</button>
-        <button type="button" class="filter-btn" data-filter="jamkos">Jamkos</button>
-      </div>
+      <div class="history-filters">
+          <button type="button" class="filter-btn active" data-filter="semua">Semua</button>
+          <button type="button" class="filter-btn" data-filter="SD SMP SMA">SD SMP SMA</button>
+          <button type="button" class="filter-btn" data-filter="kuliah">Kuliah</button>
+        </div>
 
       <!-- Wadah daftar riwayat (diisi otomatis lewat JavaScript) -->
       <div id="historyList" class="history-list">
@@ -229,12 +332,13 @@
       </div>
 
       <ol class="guide-list">
-        <li>Pilih mode <strong>Pelajaran Normal</strong> atau <strong>Jamkos</strong> di bagian atas.</li>
-        <li>Pilih <strong>Mata Pelajaran</strong> &amp; <strong>Nama Guru</strong> dari daftar (atau ketik manual jika tidak ada).</li>
-        <li>Tulis poin penting <strong>satu baris per poin</strong> agar otomatis diberi nomor rapi.</li>
-        <li>Biarkan kolom <strong>Ada Tugas?</strong> kosong jika tidak ada tugas (bagian deadline otomatis disembunyikan).</li>
-        <li>Centang opsi foto jika ada foto papan tulis/buku — fotonya dikirim manual menyusul setelah teks WA.</li>
-        <li>Klik <strong>Salin Format WA</strong> atau <strong>Kirim ke WhatsApp</strong>, lalu simpan ke riwayat agar mudah dicek ulang.</li>
+        <li>Pilih jenjang <strong>SD SMP SMA</strong> atau <strong>Kuliah</strong> di bagian paling atas.</li>
+        <li>Pilih sub-mode: <strong>Pelajaran Normal / Jamkos</strong> (sekolah) atau <strong>Perkuliahan Normal / Kelas Ditiadakan</strong> (kuliah).</li>
+        <li>Di mode <strong>SD SMP SMA</strong>, pilih <strong>Mata Pelajaran</strong> &amp; <strong>Nama Guru</strong> dari dropdown (otomatis berpasangan) atau ketik manual. Klik <strong>Perbarui Data</strong> untuk memuat ulang daftar dari Spreadsheet.</li>
+        <li>Di mode <strong>Kuliah</strong>, isi <strong>Semester</strong>, <strong>Pertemuan Ke-</strong>, <strong>Ruang / Link Kelas</strong>, <strong>Mata Kuliah</strong>, dan <strong>Nama Dosen</strong>. Jika kelas ditiadakan, kosongkan kolom <strong>Reschedule</strong> bila tidak ada kelas pengganti.</li>
+        <li>Tulis poin <strong>satu baris per poin</strong> agar otomatis diberi nomor/tanda rapi dan huruf awal kapital di preview. Biarkan kolom tugas, deadline, atau link penting kosong jika tidak ada agar otomatis disembunyikan.</li>
+        <li>Centang opsi lampiran foto jika ada foto papan tulis/catatan/kodingan — fotonya dikirim manual menyusul setelah teks WA.</li>
+        <li>Klik <strong>Salin Format WA</strong> atau <strong>Kirim ke WhatsApp</strong>, lalu klik <strong>Simpan ke Riwayat</strong> agar tersimpan lokal di browser (dapat difilter per jenjang).</li>
       </ol>
 
       <div class="modal-foot">

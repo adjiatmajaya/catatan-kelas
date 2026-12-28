@@ -1,26 +1,99 @@
 /* ===== 1. KONFIGURASI & KUNCI STORAGE ===== */
-// Ganti URL di bawah dengan URL Cloudflare Worker milikmu (contoh: https://catatan-kelas-api.nama.workers.dev/)
 const WORKER_CSV_URL = "https://catatan-kelas-api.majiatmajaya.workers.dev/";
 
 const STORAGE_KEYS = {
-  dataGuru: "catatanKelas_dataGuru",   // Cache daftar guru & mapel dari Spreadsheet
-  draft: "catatanKelas_draft",         // Autosave isian form saat ini
-  history: "catatanKelas_history",     // Riwayat catatan yang disimpan
-  semester: "catatanKelas_semester",   // Ingat angka semester terakhir
+  dataGuru: "catatanKelas_dataGuru",
+  draft: "catatanKelas_draft",
+  history: "catatanKelas_history",
+  semester: "catatanKelas_semester",
+  semesterKuliah: "catatanKelas_semesterKuliah",
 };
 
 // State aplikasi
-let currentMode = "normal";   // "normal" atau "jamkos"
-let activeFilter = "semua";   // Filter riwayat: "semua" | "normal" | "jamkos"
-let teacherList = [];         // Menyimpan array objek: [{ guru: "...", mapel: "..." }]
+let currentJenjang = "SD SMP SMA"; // "SD SMP SMA" atau "kuliah"
+let currentMode = "normal";        // "normal" atau "jamkos" (di kuliah: ditiadakan)
+let activeFilter = "semua";        // "semua" | "SD SMP SMA" | "kuliah"
+let teacherList = [];              // [{ guru: "...", mapel: "..." }]
+let uniqueMapelList = [];
+let uniqueGuruList = [];
 
 /* ===== 2. AMBIL ELEMEN DOM ===== */
-const listMapel = document.getElementById("listMapel");
-const listGuru = document.getElementById("listGuru");
+// Switch Jenjang & Mode
+const jenjangBtns = document.querySelectorAll(".pill-btn[data-jenjang]");
+const tabBtns = document.querySelectorAll(".tab-btn[data-mode]");
+const btnRefreshData = document.getElementById("btnRefreshData");
+
+// Form Umum
+const noteForm = document.getElementById("noteForm");
+const toastEl = document.getElementById("toast");
+const waPreview = document.getElementById("waPreview");
+const btnCopy = document.getElementById("btnCopy");
+const btnSendWa = document.getElementById("btnSendWa");
+const btnSimpanDraft = document.getElementById("btnSimpanDraft");
+const btnReset = document.getElementById("btnReset");
+
+// Elemen Mode SD SMP SMA
+const inputTanggal = document.getElementById("inputTanggal");
+const inputSemester = document.getElementById("inputSemester");
 const inputMapel = document.getElementById("inputMapel");
 const inputGuru = document.getElementById("inputGuru");
-const btnRefreshData = document.getElementById("btnRefreshData");
-const toastEl = document.getElementById("toast");
+const listMapel = document.getElementById("listMapel");
+const listGuru = document.getElementById("listGuru");
+const normalFields = document.getElementById("normalFields");
+const jamkosFields = document.getElementById("jamkosFields");
+
+const inputCatatan = document.getElementById("inputCatatan");
+const checkFoto = document.getElementById("checkFoto");
+const inputMateri = document.getElementById("inputMateri");
+const inputTugas = document.getElementById("inputTugas");
+const inputDeadline = document.getElementById("inputDeadline");
+const inputDeadlineNote = document.getElementById("inputDeadlineNote");
+const inputPembahasan = document.getElementById("inputPembahasan");
+const inputAlasan = document.getElementById("inputAlasan");
+const inputTugasTitipan = document.getElementById("inputTugasTitipan");
+
+// Wadah header sekolah (disembunyikan otomatis saat Mode Kuliah aktif)
+const schoolHeaderEls = [
+  inputTanggal.closest(".form-row"),
+  inputMapel.closest(".form-group"),
+  inputGuru.closest(".form-group"),
+];
+
+// Elemen Mode Kuliah
+const kuliahFields = document.getElementById("kuliahFields");
+const kuliahNormalFields = document.getElementById("kuliahNormalFields");
+const kuliahKosongFields = document.getElementById("kuliahKosongFields");
+
+const inputTanggalKuliah = document.getElementById("inputTanggalKuliah");
+const inputSemesterKuliah = document.getElementById("inputSemesterKuliah");
+const inputPertemuan = document.getElementById("inputPertemuan");
+const inputRuang = document.getElementById("inputRuang");
+const inputMatkul = document.getElementById("inputMatkul");
+const inputDosen = document.getElementById("inputDosen");
+
+const inputCatatanKuliah = document.getElementById("inputCatatanKuliah");
+const checkFotoKuliah = document.getElementById("checkFotoKuliah");
+const inputMateriKuliah = document.getElementById("inputMateriKuliah");
+const inputTugasKuliah = document.getElementById("inputTugasKuliah");
+const inputDeadlineKuliah = document.getElementById("inputDeadlineKuliah");
+const inputJamDeadline = document.getElementById("inputJamDeadline");
+const inputPengumpulan = document.getElementById("inputPengumpulan");
+const inputLinkPenting = document.getElementById("inputLinkPenting");
+
+const inputKetKosong = document.getElementById("inputKetKosong");
+const inputReschedule = document.getElementById("inputReschedule");
+const inputTugasPengganti = document.getElementById("inputTugasPengganti");
+const inputLinkModul = document.getElementById("inputLinkModul");
+
+// Riwayat, Modal Panduan & Back to Top
+const historyList = document.getElementById("historyList");
+const filterBtns = document.querySelectorAll(".filter-btn");
+const btnHapusSemua = document.getElementById("btnHapusSemua");
+const modalPanduan = document.getElementById("modalPanduan");
+const btnPanduan = document.getElementById("btnPanduan");
+const btnTutupModal = document.getElementById("btnTutupModal");
+const btnOkeModal = document.getElementById("btnOkeModal");
+const btnTop = document.getElementById("btnTop");
 
 /* ===== 3. HELPER NOTIFIKASI TOAST ===== */
 let toastTimer = null;
@@ -33,8 +106,55 @@ function showToast(pesan) {
   }, 2600);
 }
 
-/* ===== 4. PARSER CSV AMAN (MENDUKUNG TANDA KUTIP) ===== */
-// Memecah teks CSV per baris dan per kolom tanpa merusak koma di dalam tanda kutip
+/* ===== 4. HELPER TANGGAL, KAPITAL & FORMAT LIST ===== */
+function capitalizeFirst(text) {
+  const clean = (text || "").trim();
+  if (!clean) return "";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+function formatTanggalIndo(dateStr, uppercase = true) {
+  if (!dateStr) return "-";
+  const dateObj = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(dateObj.getTime())) return "-";
+
+  const formatted = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(dateObj);
+
+  return uppercase ? formatted.toUpperCase() : formatted;
+}
+
+function formatNumberedLines(text, emptyFallback = "-") {
+  const lines = (text || "")
+    .split(/\r?\n/)
+    .map((line) => capitalizeFirst(line))
+    .filter(Boolean);
+
+  if (lines.length === 0) return emptyFallback;
+  return lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
+}
+
+function formatBulletLines(text, emptyFallback = "-") {
+  const lines = (text || "")
+    .split(/\r?\n/)
+    .map((line) => capitalizeFirst(line))
+    .filter(Boolean);
+
+  if (lines.length === 0) return emptyFallback;
+  return lines.map((line) => `- ${line}`).join("\n");
+}
+
+function getTodayISO() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000;
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}
+
+/* ===== 5. PARSER CSV AMAN (UNTUK DATA GURU & MAPEL) ===== */
 function parseCSVLine(line) {
   const result = [];
   let current = "";
@@ -59,12 +179,10 @@ function parseTeacherCSV(csvText) {
   const lines = csvText.split(/\r?\n/).filter((line) => line.trim() !== "");
   if (lines.length < 2) return [];
 
-  // Deteksi posisi kolom dari baris header (baris pertama)
   const headers = parseCSVLine(lines[0]).map((h) => h.toLowerCase());
   const idxGuru = headers.findIndex((h) => h.includes("guru") || h.includes("nama"));
   const idxMapel = headers.findIndex((h) => h.includes("mapel") || h.includes("pelajaran"));
 
-  // Jika header tidak ketemu, pakai fallback kolom ke-0 (guru) dan ke-1 (mapel)
   const guruCol = idxGuru !== -1 ? idxGuru : 0;
   const mapelCol = idxMapel !== -1 ? idxMapel : 1;
 
@@ -80,10 +198,7 @@ function parseTeacherCSV(csvText) {
   return data;
 }
 
-/* ===== 5. CUSTOM COMBOBOX (GURU & MAPEL) ===== */
-let uniqueMapelList = [];
-let uniqueGuruList = [];
-
+/* ===== 6. CUSTOM COMBOBOX & AUTO-PAIR (SEKOLAH) ===== */
 function setupCombobox(inputEl, listEl, getItems) {
   function renderOptions(query = "") {
     const q = query.trim().toLowerCase();
@@ -99,13 +214,12 @@ function setupCombobox(inputEl, listEl, getItems) {
       const li = document.createElement("li");
       li.className = "combo-item";
       li.textContent = val;
-      // Pakai mousedown agar pilihan langsung masuk sebelum input kehilangan fokus
       li.addEventListener("mousedown", (e) => {
         e.preventDefault();
         inputEl.value = val;
         listEl.classList.add("hidden");
         inputEl.dispatchEvent(new Event("input"));
-        inputEl.dispatchEvent(new Event("change")); // Picu auto-pair guru <-> mapel
+        inputEl.dispatchEvent(new Event("change"));
       });
       listEl.appendChild(li);
     });
@@ -113,16 +227,13 @@ function setupCombobox(inputEl, listEl, getItems) {
     listEl.classList.remove("hidden");
   }
 
-  // Muncul saat kolom diklik/fokus atau saat mengetik
   inputEl.addEventListener("focus", () => renderOptions(inputEl.value));
   inputEl.addEventListener("input", () => renderOptions(inputEl.value));
-  // Tutup saat klik di luar kolom
   inputEl.addEventListener("blur", () => {
     setTimeout(() => listEl.classList.add("hidden"), 120);
   });
 }
 
-// Aktifkan kedua custom combobox
 setupCombobox(inputMapel, listMapel, () => uniqueMapelList);
 setupCombobox(inputGuru, listGuru, () => uniqueGuruList);
 
@@ -131,18 +242,15 @@ function renderComboboxes(data) {
   uniqueGuruList = [...new Set(data.map((item) => item.guru).filter(Boolean))].sort();
 }
 
-/* ===== 6. AUTO-PAIR GURU <-> MAPEL ===== */
-// Jika user memilih nama guru dari daftar, otomatis isi mata pelajarannya
 inputGuru.addEventListener("change", () => {
   const val = inputGuru.value.trim().toLowerCase();
   const match = teacherList.find((item) => item.guru.toLowerCase() === val);
   if (match && match.mapel && !inputMapel.value.trim()) {
     inputMapel.value = match.mapel;
-    inputMapel.dispatchEvent(new Event("input")); // Picu update preview WA (di Bagian 2)
+    inputMapel.dispatchEvent(new Event("input"));
   }
 });
 
-// Sebaliknya: jika mapel dipilih dan hanya ada 1 guru untuk mapel itu, isi otomatis
 inputMapel.addEventListener("change", () => {
   const val = inputMapel.value.trim().toLowerCase();
   const matches = teacherList.filter((item) => item.mapel.toLowerCase() === val);
@@ -154,7 +262,6 @@ inputMapel.addEventListener("change", () => {
 
 /* ===== 7. AMBIL DATA DARI CLOUDFLARE WORKER + CACHE ===== */
 async function loadTeacherData(forceRefresh = false) {
-  // Cek cache localStorage dulu biar hemat kuota & cepat dibuka
   if (!forceRefresh) {
     const cached = localStorage.getItem(STORAGE_KEYS.dataGuru);
     if (cached) {
@@ -163,12 +270,11 @@ async function loadTeacherData(forceRefresh = false) {
         renderComboboxes(teacherList);
         return;
       } catch (e) {
-        // Kalau cache rusak, lanjut fetch baru
+        // lanjut fetch baru jika cache rusak
       }
     }
   }
 
-  // Jangan fetch kalau URL Worker belum diganti
   if (!WORKER_CSV_URL || WORKER_CSV_URL.includes("TEMPEL_URL_WORKER")) {
     if (forceRefresh) showToast("URL Cloudflare Worker belum diisi di script.js.");
     return;
@@ -200,92 +306,15 @@ async function loadTeacherData(forceRefresh = false) {
   }
 }
 
-// Tombol Perbarui Data di pojok kanan atas form
 btnRefreshData.addEventListener("click", () => loadTeacherData(true));
-/* ===== 8. ELEMEN FORM, PREVIEW, RIWAYAT & MODAL ===== */
-const noteForm = document.getElementById("noteForm");
-const inputTanggal = document.getElementById("inputTanggal");
-const inputSemester = document.getElementById("inputSemester");
-const inputCatatan = document.getElementById("inputCatatan");
-const checkFoto = document.getElementById("checkFoto");
-const inputMateri = document.getElementById("inputMateri");
-const inputTugas = document.getElementById("inputTugas");
-const inputDeadline = document.getElementById("inputDeadline");
-const inputDeadlineNote = document.getElementById("inputDeadlineNote");
-const inputPembahasan = document.getElementById("inputPembahasan");
-const inputAlasan = document.getElementById("inputAlasan");
-const inputTugasTitipan = document.getElementById("inputTugasTitipan");
 
-const normalFields = document.getElementById("normalFields");
-const jamkosFields = document.getElementById("jamkosFields");
-const tabBtns = document.querySelectorAll(".tab-btn");
-
-const waPreview = document.getElementById("waPreview");
-const btnCopy = document.getElementById("btnCopy");
-const btnSendWa = document.getElementById("btnSendWa");
-const btnSimpanDraft = document.getElementById("btnSimpanDraft");
-const btnReset = document.getElementById("btnReset");
-
-const historyList = document.getElementById("historyList");
-const filterBtns = document.querySelectorAll(".filter-btn");
-const btnHapusSemua = document.getElementById("btnHapusSemua");
-
-const modalPanduan = document.getElementById("modalPanduan");
-const btnPanduan = document.getElementById("btnPanduan");
-const btnTutupModal = document.getElementById("btnTutupModal");
-const btnOkeModal = document.getElementById("btnOkeModal");
-const btnTop = document.getElementById("btnTop");
-
-/* ===== 9. HELPER FORMAT TANGGAL & DAFTAR BERNOMOR ===== */
-// Mengubah format YYYY-MM-DD menjadi "HARI, TANGGAL BULAN TAHUN" (huruf kapital)
-function formatTanggalIndo(dateStr) {
-  // Mengubah huruf pertama saja menjadi kapital (sisanya tetap sesuai ketikan)
-function capitalizeFirst(text) {
-  const clean = text.trim();
-  if (!clean) return "";
-  return clean.charAt(0).toUpperCase() + clean.slice(1);
-}
-  if (!dateStr) return "-";
-  const dateObj = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(dateObj.getTime())) return "-";
-
-  const formatted = new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(dateObj);
-
-  return formatted.toUpperCase();
-}
-
-function capitalizeFirst(text) {
-  const clean = text.trim();
-  if (!clean) return "";
-  return clean.charAt(0).toUpperCase() + clean.slice(1);
-}
-
-function formatNumberedLines(text, emptyFallback = "-") {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => capitalizeFirst(line))
-    .filter(Boolean);
-
-  if (lines.length === 0) return emptyFallback;
-  return lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
-}
-
-// Ambil tanggal hari ini dalam format YYYY-MM-DD untuk default input date
-function getTodayISO() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
-}
-
-/* ===== 10. RAKIT FORMAT WHATSAPP LIVE ===== */
+/* ===== 8. AMBIL NILAI FORM & RAKIT FORMAT WHATSAPP ===== */
 function getFormValues() {
   return {
+    jenjang: currentJenjang,
     mode: currentMode,
+
+    // Data Sekolah
     tanggal: inputTanggal.value,
     semester: inputSemester.value.trim(),
     mapel: inputMapel.value.trim(),
@@ -299,24 +328,44 @@ function getFormValues() {
     pembahasan: inputPembahasan.value,
     alasan: inputAlasan.value.trim(),
     tugasTitipan: inputTugasTitipan.value,
+
+    // Data Kuliah
+    tanggalKuliah: inputTanggalKuliah.value,
+    semesterKuliah: inputSemesterKuliah.value.trim(),
+    pertemuan: inputPertemuan.value.trim(),
+    ruang: inputRuang.value.trim(),
+    matkul: inputMatkul.value.trim(),
+    dosen: inputDosen.value.trim(),
+    catatanKuliah: inputCatatanKuliah.value,
+    adaFotoKuliah: checkFotoKuliah.checked,
+    materiKuliah: inputMateriKuliah.value,
+    tugasKuliah: inputTugasKuliah.value,
+    deadlineKuliah: inputDeadlineKuliah.value,
+    jamDeadline: inputJamDeadline.value.trim(),
+    pengumpulan: inputPengumpulan.value.trim(),
+    linkPenting: inputLinkPenting.value,
+    ketKosong: inputKetKosong.value.trim(),
+    reschedule: inputReschedule.value.trim(),
+    tugasPengganti: inputTugasPengganti.value,
+    linkModul: inputLinkModul.value.trim(),
   };
 }
 
-function buildWhatsAppText(data) {
-  const tanggalTeks = formatTanggalIndo(data.tanggal);
+function buildSchoolText(data) {
+  const tanggalTeks = formatTanggalIndo(data.tanggal, true);
   const semesterTeks = data.semester ? `, SEMESTER ${data.semester.toUpperCase()}` : "";
   const header =
     `*${tanggalTeks}${semesterTeks}*\n` +
     `NAMA GURU: ${data.guru || "-"}\n` +
     `MATA PELAJARAN: ${data.mapel || "-"}`;
 
-  // === FORMAT MODE JAMKOS ===
   if (data.mode === "jamkos") {
-    let pesan = `${header}\n\n` +
+    let pesan =
+      `${header}\n\n` +
       `📢 *INFO JAMKOS*\n` +
-      `1. Alasan: ${data.alasan || "-"}\n`;
+      `1. Alasan: ${capitalizeFirst(data.alasan) || "-"}\n`;
 
-    if (data.tugasTitipan.trim()) {
+    if ((data.tugasTitipan || "").trim()) {
       pesan += `\n📌 *TUGAS TITIPAN*\n${formatNumberedLines(data.tugasTitipan)}`;
     } else {
       pesan += `\n📌 *TUGAS TITIPAN*\n1. Tidak ada tugas titipan`;
@@ -324,7 +373,6 @@ function buildWhatsAppText(data) {
     return pesan;
   }
 
-  // === FORMAT MODE PELAJARAN NORMAL ===
   let catatanBlock = formatNumberedLines(data.catatan, "");
   if (data.adaFoto) {
     const nomorFoto = catatanBlock ? catatanBlock.split("\n").length + 1 : 1;
@@ -334,7 +382,7 @@ function buildWhatsAppText(data) {
   if (!catatanBlock) catatanBlock = "1. -";
 
   const materiBlock = formatNumberedLines(data.materi, "1. -");
-  const adaTugas = data.tugas.trim().length > 0;
+  const adaTugas = (data.tugas || "").trim().length > 0;
   const tugasBlock = adaTugas ? formatNumberedLines(data.tugas) : "1. Tidak ada tugas";
 
   let text =
@@ -343,10 +391,9 @@ function buildWhatsAppText(data) {
     `➕ *MATERI YANG DI BAHAS:*\n${materiBlock}\n\n` +
     `📌 *ADA TUGAS?*\n${tugasBlock}\n\n`;
 
-  // Deadline hanya ditampilkan kalau ada tugas yang diisi
   if (adaTugas && (data.deadline || data.deadlineNote)) {
-    const tglDeadline = data.deadline ? formatTanggalIndo(data.deadline) : "Menyusul";
-    const catatanGuru = data.deadlineNote ? ` (${data.deadlineNote})` : "";
+    const tglDeadline = data.deadline ? formatTanggalIndo(data.deadline, true) : "Menyusul";
+    const catatanGuru = data.deadlineNote ? ` (${capitalizeFirst(data.deadlineNote)})` : "";
     text += `⚠️ *DEADLINE TUGAS*\n1. ${tglDeadline}${catatanGuru}\n\n`;
   }
 
@@ -354,41 +401,159 @@ function buildWhatsAppText(data) {
   return text;
 }
 
+function buildCollegeText(data) {
+  const tanggalTeks = formatTanggalIndo(data.tanggalKuliah, false);
+  const semInfo = data.semesterKuliah ? `Semester ${data.semesterKuliah}` : "";
+  const pertInfo = data.pertemuan ? `Pertemuan ke-${data.pertemuan}` : "";
+  const metaSemPert = [semInfo, pertInfo].filter(Boolean).join(" | ");
+
+  const headerParts = [
+    `📅 ${tanggalTeks}`,
+    metaSemPert ? `🎓 ${metaSemPert}` : "",
+    `📖 Mata Kuliah: ${data.matkul || "-"}`,
+    `👨‍🏫 Dosen: ${data.dosen || "-"}`,
+  ].filter(Boolean);
+
+  // === SUB-MODE: KELAS DITIADAKAN & RESCHEDULE ===
+  if (data.mode === "jamkos") {
+    let text = `*INFO PERKULIAHAN (KELAS DITIADAKAN)* 📢\n${headerParts.join("\n")}\n\n`;
+    text += `*ℹ️ Keterangan:*\n${capitalizeFirst(data.ketKosong) || "-"}\n\n`;
+
+    if (data.reschedule) {
+      text += `*🔄 Status Pengganti:*\n- *Jadwal Pengganti (Reschedule):* ${capitalizeFirst(data.reschedule)}`;
+    } else {
+      text += `*🔄 Status Pengganti:*\n- Tidak ada kelas pengganti / Dianggap masuk`;
+    }
+
+    if ((data.tugasPengganti || "").trim()) {
+      text += `\n\n*⚠️ Tugas Pengganti (Opsional):*\n${formatBulletLines(data.tugasPengganti)}`;
+    }
+
+    if (data.linkModul) {
+      text += `\n\n*🔗 Link Modul:* ${data.linkModul}`;
+    }
+
+    return text;
+  }
+
+  // === SUB-MODE: PERKULIAHAN NORMAL ===
+  if (data.ruang) {
+    headerParts.push(`📍 Ruang: ${data.ruang}`);
+  }
+
+  let text = `*LAPORAN PERKULIAHAN* 📚\n${headerParts.join("\n")}\n\n`;
+
+  if ((data.catatanKuliah || "").trim()) {
+    text += `*📌 Catatan Penting:*\n${formatBulletLines(data.catatanKuliah)}\n\n`;
+  }
+
+  text += `*📝 Materi yang Dibahas:*\n${formatNumberedLines(data.materiKuliah, "1. -")}`;
+
+  if ((data.tugasKuliah || "").trim()) {
+    text += `\n\n*⚠️ TUGAS:*\n${formatBulletLines(data.tugasKuliah)}`;
+
+    if (data.deadlineKuliah || data.jamDeadline) {
+      const tglDl = data.deadlineKuliah ? formatTanggalIndo(data.deadlineKuliah, false) : "Menyusul";
+      const jamDl = data.jamDeadline ? ` (Pukul ${data.jamDeadline})` : "";
+      text += `\n- *Deadline:* ${tglDl}${jamDl}`;
+    }
+
+    if (data.pengumpulan) {
+      text += `\n- *Pengumpulan:* ${capitalizeFirst(data.pengumpulan)}`;
+    }
+  }
+
+  if ((data.linkPenting || "").trim()) {
+    text += `\n\n*🔗 Link Penting:*\n${formatBulletLines(data.linkPenting)}`;
+  }
+
+  if (data.adaFotoKuliah) {
+    text += `\n\n*📸 Lampiran:* Foto papan tulis / contoh kodingan dikirim menyusul di bawah.`;
+  }
+
+  return text;
+}
+
+function buildWhatsAppText(data) {
+  return data.jenjang === "kuliah" ? buildCollegeText(data) : buildSchoolText(data);
+}
+
 function updatePreviewAndAutosave() {
   const values = getFormValues();
   waPreview.textContent = buildWhatsAppText(values);
 
-  // Autosave draft & ingat semester terakhir agar tidak ketik ulang
   localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(values));
   if (values.semester) {
     localStorage.setItem(STORAGE_KEYS.semester, values.semester);
   }
+  if (values.semesterKuliah) {
+    localStorage.setItem(STORAGE_KEYS.semesterKuliah, values.semesterKuliah);
+  }
 }
 
-/* ===== 11. TAB MODE NORMAL VS JAMKOS ===== */
-function setMode(mode) {
-  currentMode = mode;
+/* ===== 9. SWITCH JENJANG & SUB-MODE ===== */
+function syncVisibility() {
+  const isKuliah = currentJenjang === "kuliah";
 
-  tabBtns.forEach((btn) => {
-    const isActive = btn.dataset.mode === mode;
-    btn.classList.toggle("active", isActive);
-    btn.setAttribute("aria-selected", String(isActive));
+  // Update tombol Jenjang
+  jenjangBtns.forEach((btn) => {
+    const active = btn.dataset.jenjang === currentJenjang;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
   });
 
-  normalFields.classList.toggle("hidden", mode !== "normal");
-  jamkosFields.classList.toggle("hidden", mode !== "jamkos");
+  // Update label & status tombol Sub-Mode
+  tabBtns.forEach((btn) => {
+    const isNormalBtn = btn.dataset.mode === "normal";
+    btn.textContent = isKuliah
+      ? isNormalBtn ? "Perkuliahan Normal" : "Kelas Ditiadakan"
+      : isNormalBtn ? "Pelajaran Normal" : "Jamkos";
+
+    const active = btn.dataset.mode === currentMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  // Tampilkan/sembunyikan tombol sinkronisasi data guru (khusus sekolah)
+  btnRefreshData.classList.toggle("hidden", isKuliah);
+
+  // Tampilkan/sembunyikan header & field sesuai jenjang
+  schoolHeaderEls.forEach((el) => {
+    if (el) el.classList.toggle("hidden", isKuliah);
+  });
+
+  normalFields.classList.toggle("hidden", isKuliah || currentMode !== "normal");
+  jamkosFields.classList.toggle("hidden", isKuliah || currentMode !== "jamkos");
+
+  kuliahFields.classList.toggle("hidden", !isKuliah);
+  kuliahNormalFields.classList.toggle("hidden", !isKuliah || currentMode !== "normal");
+  kuliahKosongFields.classList.toggle("hidden", !isKuliah || currentMode !== "jamkos");
+
   updatePreviewAndAutosave();
 }
+
+function setJenjang(jenjang) {
+  currentJenjang = jenjang === "kuliah" ? "kuliah" : "SD SMP SMA";
+  syncVisibility();
+}
+
+function setMode(mode) {
+  currentMode = mode === "jamkos" ? "jamkos" : "normal";
+  syncVisibility();
+}
+
+jenjangBtns.forEach((btn) => {
+  btn.addEventListener("click", () => setJenjang(btn.dataset.jenjang));
+});
 
 tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => setMode(btn.dataset.mode));
 });
 
-/* ===== 12. SALIN & KIRIM KE WHATSAPP ===== */
+/* ===== 10. SALIN & KIRIM KE WHATSAPP ===== */
 btnCopy.addEventListener("click", async () => {
-  const teks = waPreview.textContent;
   try {
-    await navigator.clipboard.writeText(teks);
+    await navigator.clipboard.writeText(waPreview.textContent);
     showToast("Format WhatsApp berhasil disalin!");
   } catch (err) {
     showToast("Gagal menyalin teks. Coba salin manual.");
@@ -400,7 +565,7 @@ btnSendWa.addEventListener("click", () => {
   window.open(`https://wa.me/?text=${teks}`, "_blank", "noopener");
 });
 
-/* ===== 13. RIWAYAT CATATAN (LOCALSTORAGE) ===== */
+/* ===== 11. RIWAYAT CATATAN (LOCALSTORAGE) ===== */
 function getHistory() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEYS.history)) || [];
@@ -414,7 +579,10 @@ function saveHistory(items) {
 }
 
 function fillFormFromData(data) {
-  setMode(data.mode || "normal");
+  currentJenjang = data.jenjang === "kuliah" ? "kuliah" : "SD SMP SMA";
+  currentMode = data.mode === "jamkos" ? "jamkos" : "normal";
+
+  // Isi field Sekolah
   inputTanggal.value = data.tanggal || getTodayISO();
   inputSemester.value = data.semester || "";
   inputMapel.value = data.mapel || "";
@@ -428,13 +596,40 @@ function fillFormFromData(data) {
   inputPembahasan.value = data.pembahasan || "";
   inputAlasan.value = data.alasan || "";
   inputTugasTitipan.value = data.tugasTitipan || "";
-  updatePreviewAndAutosave();
+
+  // Isi field Kuliah
+  inputTanggalKuliah.value = data.tanggalKuliah || getTodayISO();
+  inputSemesterKuliah.value = data.semesterKuliah || "";
+  inputPertemuan.value = data.pertemuan || "";
+  inputRuang.value = data.ruang || "";
+  inputMatkul.value = data.matkul || "";
+  inputDosen.value = data.dosen || "";
+  inputCatatanKuliah.value = data.catatanKuliah || "";
+  checkFotoKuliah.checked = Boolean(data.adaFotoKuliah);
+  inputMateriKuliah.value = data.materiKuliah || "";
+  inputTugasKuliah.value = data.tugasKuliah || "";
+  inputDeadlineKuliah.value = data.deadlineKuliah || "";
+  inputJamDeadline.value = data.jamDeadline || "";
+  inputPengumpulan.value = data.pengumpulan || "";
+  inputLinkPenting.value = data.linkPenting || "";
+  inputKetKosong.value = data.ketKosong || "";
+  inputReschedule.value = data.reschedule || "";
+  inputTugasPengganti.value = data.tugasPengganti || "";
+  inputLinkModul.value = data.linkModul || "";
+
+  syncVisibility();
 }
 
 function renderHistory() {
   const items = getHistory();
   const filtered =
-    activeFilter === "semua" ? items : items.filter((item) => item.mode === activeFilter);
+    activeFilter === "semua"
+      ? items
+      : items.filter((item) => {
+          // Riwayat lama (tanpa properti jenjang) otomatis dianggap SD SMP SMA
+          const itemJenjang = item.jenjang === "kuliah" ? "kuliah" : "SD SMP SMA";
+          return itemJenjang === activeFilter;
+        });
 
   historyList.innerHTML = "";
 
@@ -447,6 +642,7 @@ function renderHistory() {
   }
 
   filtered.forEach((item) => {
+    const isKuliah = item.jenjang === "kuliah";
     const row = document.createElement("div");
     row.className = "history-item";
 
@@ -454,12 +650,23 @@ function renderHistory() {
     info.className = "history-info";
 
     const title = document.createElement("h3");
-    const labelMode = item.mode === "jamkos" ? "[JAMKOS] " : "";
-    title.textContent = `${labelMode}${item.mapel || "Tanpa Mapel"}`;
+    const tagJenjang = isKuliah ? "[KULIAH] " : "";
+    const tagMode =
+      item.mode === "jamkos" ? (isKuliah ? "[DITIADAKAN] " : "[JAMKOS] ") : "";
+    const namaPelajaran = isKuliah
+      ? item.matkul || "Tanpa Matkul"
+      : item.mapel || "Tanpa Mapel";
+    title.textContent = `${tagJenjang}${tagMode}${namaPelajaran}`;
 
     const meta = document.createElement("p");
     meta.className = "history-meta";
-    meta.textContent = `${formatTanggalIndo(item.tanggal)} • ${item.guru || "Tanpa Guru"}`;
+    const tgl = isKuliah
+      ? formatTanggalIndo(item.tanggalKuliah, true)
+      : formatTanggalIndo(item.tanggal, true);
+    const pengajar = isKuliah
+      ? item.dosen || "Tanpa Dosen"
+      : item.guru || "Tanpa Guru";
+    meta.textContent = `${tgl} • ${pengajar}`;
 
     info.append(title, meta);
 
@@ -495,13 +702,19 @@ function renderHistory() {
 
 btnSimpanDraft.addEventListener("click", () => {
   const data = getFormValues();
-  if (!data.mapel && !data.guru) {
+  const isKuliah = data.jenjang === "kuliah";
+
+  if (isKuliah && !data.matkul && !data.dosen) {
+    showToast("Isi minimal Mata Kuliah atau Nama Dosen dulu.");
+    return;
+  }
+  if (!isKuliah && !data.mapel && !data.guru) {
     showToast("Isi minimal Mata Pelajaran atau Nama Guru dulu.");
     return;
   }
 
   const items = getHistory();
-  items.unshift({ ...data, id: Date.now() }); // Simpan paling baru di urutan teratas
+  items.unshift({ ...data, id: Date.now() });
   saveHistory(items);
   renderHistory();
   showToast("Catatan disimpan ke riwayat.");
@@ -522,18 +735,23 @@ filterBtns.forEach((btn) => {
   });
 });
 
-/* ===== 14. RESET FORM ===== */
+/* ===== 12. RESET FORM ===== */
 btnReset.addEventListener("click", () => {
-  const savedSemester = localStorage.getItem(STORAGE_KEYS.semester) || "";
+  const savedSem = localStorage.getItem(STORAGE_KEYS.semester) || "";
+  const savedSemKuliah = localStorage.getItem(STORAGE_KEYS.semesterKuliah) || "";
   noteForm.reset();
+
   inputTanggal.value = getTodayISO();
-  inputSemester.value = savedSemester;
+  inputSemester.value = savedSem;
+  inputTanggalKuliah.value = getTodayISO();
+  inputSemesterKuliah.value = savedSemKuliah;
+
   localStorage.removeItem(STORAGE_KEYS.draft);
   updatePreviewAndAutosave();
   showToast("Form berhasil direset.");
 });
 
-/* ===== 15. MODAL PANDUAN & BACK TO TOP ===== */
+/* ===== 13. MODAL PANDUAN & BACK TO TOP ===== */
 function toggleModal(show) {
   modalPanduan.classList.toggle("hidden", !show);
 }
@@ -549,11 +767,10 @@ btnTop.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-/* ===== 16. INISIALISASI SAAT HALAMAN DIBUKA ===== */
+/* ===== 14. INISIALISASI SAAT HALAMAN DIBUKA ===== */
 noteForm.addEventListener("input", updatePreviewAndAutosave);
 noteForm.addEventListener("change", updatePreviewAndAutosave);
 
-// Pulihkan draft terakhir kalau ada, kalau tidak isi tanggal hari ini & semester terakhir
 const savedDraft = localStorage.getItem(STORAGE_KEYS.draft);
 if (savedDraft) {
   try {
@@ -561,13 +778,17 @@ if (savedDraft) {
   } catch (e) {
     inputTanggal.value = getTodayISO();
     inputSemester.value = localStorage.getItem(STORAGE_KEYS.semester) || "";
-    updatePreviewAndAutosave();
+    inputTanggalKuliah.value = getTodayISO();
+    inputSemesterKuliah.value = localStorage.getItem(STORAGE_KEYS.semesterKuliah) || "";
+    syncVisibility();
   }
 } else {
   inputTanggal.value = getTodayISO();
   inputSemester.value = localStorage.getItem(STORAGE_KEYS.semester) || "";
-  updatePreviewAndAutosave();
+  inputTanggalKuliah.value = getTodayISO();
+  inputSemesterKuliah.value = localStorage.getItem(STORAGE_KEYS.semesterKuliah) || "";
+  syncVisibility();
 }
 
 renderHistory();
-loadTeacherData(false); // Ambil data guru & mapel dari cache / Cloudflare Worker
+loadTeacherData(false);

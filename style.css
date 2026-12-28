@@ -647,3 +647,79 @@ textarea {
   background-color: rgba(38, 181, 165, 0.16);
   color: var(--accent);
 }
+
+/* ===== 15. SEGMENTED PILL SWITCH (SEKOLAH VS KULIAH) ===== */
+.pill-switch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin: 0 auto 12px;
+  padding: 4px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.sub-switch {
+  margin-bottom: 24px;
+}
+
+.pill-btn,
+.pill-switch .tab-btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+
+.pill-btn:hover,
+.pill-switch .tab-btn:hover {
+  color: var(--text);
+}
+
+.pill-btn.active,
+.pill-switch .tab-btn.active {
+  background-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* ===== 16. INPUT ANGKA (PERTEMUAN KE-) ===== */
+input[type="number"] {
+  width: 100%;
+  background-color: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+input[type="number"]:focus {
+  border-color: var(--accent);
+}
+
+/* ===== 17. RESPONSIF SWITCH DI LAYAR HP ===== */
+@media (max-width: 600px) {
+  .pill-switch {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .pill-btn,
+  .pill-switch .tab-btn {
+    padding: 7px 14px;
+    font-size: 0.82rem;
+  }
+}
